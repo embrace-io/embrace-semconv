@@ -20,16 +20,15 @@ language-specific binaries that make the hosted conventions consumable in instru
 
 ## Structure
 
-Semantic conventions owned by this registry are defined in YAML files under `/model`. Using
-templates defined in `/templates`, Weaver-based tooling crawls through all the files in that
-directory and creates the appropriate documentation in `/docs`.
+Semantic conventions owned by this registry are defined in YAML files under `/model`. Weaver
+renders them into `/docs` with the shared markdown templates of
+[opentelemetry-weaver-packages](https://github.com/open-telemetry/opentelemetry-weaver-packages/tree/main/templates/docs/markdown),
+pinned in `versions.env` with the shared policy pack.
 
 ```
 model/                    semantic convention definitions (the source of truth)
   manifest.yaml           registry identity and version (schema_url) and pinned dependencies
   emb/registry.yaml       emb.* attribute definitions and the attribute group that exports them
-templates/                weaver Jinja2 templates for docs generation
-templates_test/           fixture registry + golden output for the template regression test
 policies/                 local rego policies run by `make validate-registry`
 policies_test/            OPA unit tests for those policies
 validations_test/         invalid registries that validation must fail on (`make test-validations`)
@@ -85,13 +84,10 @@ make help                # list every target
 CI runs the same targets in the `CI validation` workflow, one job per target and named after it.
 
 The markdown under `docs/` is generated output that is committed to the repo. If you change
-anything under `model/` or `templates/` (or bump the pinned weaver version), rerun
+anything under `model/` (or bump the pinned weaver version or policy pack), rerun
 `make generate-all` and commit the regenerated files together with your change — CI's
 `validate-docs` job fails any PR whose committed docs don't match what the registry and templates
 generate.
-
-If you change a template on purpose, `make update-golden` refreshes `templates_test/golden/`;
-review that diff before committing it.
 
 ## Consuming this registry
 

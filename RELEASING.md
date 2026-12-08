@@ -17,7 +17,7 @@ different than those of the current release. For example, when a convention is
 added/modified/deprecated, or if a dependency is bumped. Reorganizing the contents of `model/`
 without changing any conventions (e.g. moving conventions from one file to another) produces
 identical artifacts, so a release is not needed. The same goes for changes to the Makefile,
-templates, generated docs, or CI workflows/actions.
+generated docs, or CI workflows/actions.
 
 To tell, run `make package` on `main` before bumping the version, and compare its resolved
 registry with the last release's. No output means there is nothing to release:

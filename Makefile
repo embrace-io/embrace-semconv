@@ -3,17 +3,15 @@
 
 SHELL := /usr/bin/env bash
 
-# Weaver and OPA versions, and the shared policy pack, are pinned in versions.env
+# Weaver and OPA versions, and the shared policy pack and docs templates, are pinned in versions.env
 include versions.env
 
-# The registry this repo publishes, and the fixture registry the template regression test renders.
-# test-validations overrides both to run the validations against the invalid registries under
-# validations_test/.
+# The registry this repo publishes. test-validations overrides it to run the validations against
+# the invalid registries under validations_test/.
 MODEL := model
-FIXTURE := templates_test/fixture
 
 # Registries whose dependency trees validate-dependencies verifies.
-REGISTRIES := $(MODEL) $(FIXTURE)
+REGISTRIES := $(MODEL)
 
 # This repo's GitHub URL, for release artifact URIs and the baseline: the origin remote's URL.
 # Origin is read from git's raw config, not with `git remote get-url`, which applies `insteadOf`
@@ -34,7 +32,7 @@ VALIDATION_CASES := $(patsubst %/expected-error.txt,%,\
 	$(wildcard validations_test/*/*/expected-error.txt))
 
 .PHONY: all validate-registry validate-dependencies generate-docs generate-all print-version \
-	package test test-templates test-policies test-validations update-golden install-weaver \
+	package test test-policies test-validations install-weaver \
 	install-opa require-weaver require-opa require-jq clean help
 
 # Default: validate, then regenerate everything this repo owns.
@@ -121,12 +119,35 @@ validate-dependencies: require-weaver
 	  exit 1; \
 	fi
 
-# Regenerate the committed markdown under docs/ from the registry. Needs network access. CI fails
-# when the committed docs don't match what this generates, so run this before submitting registry
-# or template changes and commit the result.
-generate-docs: require-weaver
-	rm -rf docs
-	weaver registry generate -r $(MODEL) --v2 --templates templates markdown docs
+# Where the generated docs are written. Everything in it is replaced on each run, so it must hold
+# only generated files.
+DOCS_DIR := docs
+
+# Where the docs are read, with no trailing slash: the generated pages link to each other with
+# absolute URLs under it, so the links work wherever a page is viewed.
+DOCS_BASE_URL := https://github.com/embrace-io/embrace-semconv/blob/main/docs
+
+# The shared markdown templates of opentelemetry-weaver-packages, at the commit versions.env pins
+# for the shared policy pack, so one pin moves both.
+DOCS_TEMPLATES := $(POLICY_REPO_URL)@$(POLICY_REPO_REF)[templates/docs]
+
+# Extra flags for the docs templates, e.g. `--param humanize_headings=true`; the templates' README
+# lists their params.
+DOCS_PARAMS :=
+
+# Regenerate the committed markdown under $(DOCS_DIR)/ from the registry with the shared docs
+# templates. Needs network access. CI fails when the committed docs don't match what this
+# generates, so run this before submitting registry changes or a policy pack bump, and commit the
+# result.
+#
+# The shared templates document every definition the registry resolves, imported ones included,
+# as the registry's own. The registry declares no `imports` today; one that adds them must leave
+# the imported namespaces out with `--param exclude_root_namespace=[...]`.
+generate-docs: require-weaver require-jq
+	rm -rf $(DOCS_DIR)
+	bash -c "$$RUN_WEAVER" run-weaver generate-docs registry generate \
+	  -r $(MODEL) --v2 --templates "$(DOCS_TEMPLATES)" markdown $(DOCS_DIR) \
+	  --param "registry_base_url=$(DOCS_BASE_URL)" $(DOCS_PARAMS)
 
 # Every regeneration this repo owns. CI fails when the committed output doesn't match this.
 generate-all: generate-docs
@@ -160,38 +181,7 @@ package: require-weaver
 	echo "packaged version $$version -> .build/package"
 
 # Every test suite this repo owns. Used locally only, as CI runs these as separate jobs.
-test: test-templates test-policies test-validations
-
-# Regression test for the doc templates. Compare the docs generated from the fixture with the
-# expected golden files, so any change in template output (including imported definitions leaking
-# into the docs) shows up as a diff. Run `make update-golden` to update them when a deliberate
-# change is made.
-#
-# A fixture import that matches nothing leaves the provenance filters untested, so it fails this
-# test (see RUN_WEAVER): update the imports under the fixture to match what the pinned dependency
-# exports.
-test-templates: require-weaver require-jq
-	@rm -rf .build/test-docs
-	@bash -c "$$RUN_WEAVER" run-weaver test-templates registry generate \
-	  -r $(FIXTURE) \
-	  --v2 \
-	  --templates templates \
-	  markdown \
-	  .build/test-docs
-	@if ! git --no-pager diff --no-index --exit-code templates_test/golden .build/test-docs; then \
-	  echo "" >&2; \
-	  echo "error: generated docs do not match the golden files." >&2; \
-	  echo "If the change is intended, refresh them with:" >&2; \
-	  echo "    make update-golden" >&2; \
-	  exit 1; \
-	fi
-	@echo "templates OK: fixture output matches templates_test/golden"
-
-# Refresh templates_test/golden/ after a template change that intentionally alters the generated
-# output, then review the diff under templates_test/golden/ before committing it.
-update-golden: require-weaver
-	rm -rf templates_test/golden
-	weaver registry generate -r $(FIXTURE) --v2 --templates templates markdown templates_test/golden
+test: test-policies test-validations
 
 # Unit-test the local rego policies under policies/ against policies_test/. Pure OPA: no weaver,
 # no network. The cases worth covering involve definitions inherited from a dependency, which the
@@ -215,7 +205,7 @@ test-policies: require-opa require-jq
 # registry. Each case under validations_test/<target>/ is a registry that is invalid in one way,
 # and `make <target>` must fail on it with an error containing the text in its
 # expected-error.txt, so a validation that stops failing, or fails for another reason, shows up
-# here. The case is passed as MODEL, FIXTURE and REGISTRIES, so it is the registry whichever
+# here. The case is passed as MODEL and REGISTRIES, so it is the registry whichever
 # target runs reads. BASELINE is empty unless the case has a baseline.txt naming a baseline
 # registry. validations_test/registries/ holds dependencies and baselines that cases share, and is
 # not a case itself. Needs network access.
@@ -231,7 +221,7 @@ test-validations: require-weaver
 	  target="$${target%%/*}"; \
 	  baseline=""; \
 	  if [[ -f "$$case/baseline.txt" ]]; then baseline="$$(< "$$case/baseline.txt")"; fi; \
-	  if $(MAKE) --no-print-directory "$$target" MODEL="$$case" FIXTURE="$$case" \
+	  if $(MAKE) --no-print-directory "$$target" MODEL="$$case" \
 	      REGISTRIES="$$case" BASELINE="$$baseline" > .build/test-validations.log 2>&1; then \
 	    echo "error: make $$target passed on the invalid registry $$case." >&2; \
 	    exit 1; \
@@ -294,11 +284,9 @@ help:
 	@echo "generate-all           run every regeneration this repo owns"
 	@echo "print-version          print the version at the end of model/manifest.yaml's schema_url"
 	@echo "package                produce the publication artifacts under .build/package/"
-	@echo "test                   run every test suite (templates + policies + validations)"
-	@echo "test-templates         compare the docs rendered from the fixture with the golden files"
+	@echo "test                   run every test suite (policies + validations)"
 	@echo "test-policies          unit-test the local rego policies"
 	@echo "test-validations       confirm validation fails on each registry in validations_test/"
-	@echo "update-golden          refresh the golden files after an intended template change"
 	@echo "install-weaver         install the weaver version pinned in versions.env"
 	@echo "install-opa            install the OPA version pinned in versions.env"
 	@echo "clean                  remove build output"
