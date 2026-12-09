@@ -22,7 +22,7 @@ Before pushing, run:
 ```bash
 make validate-registry   # validate the registry
 make generate-all        # regenerate docs/ and commit the result
-make test                # template and validation regression tests + rego policy unit tests
+make test                # validation regression tests + rego policy unit tests
 ```
 
 These match the CI jobs in `.github/workflows/ci-validation.yaml`. The tests also need

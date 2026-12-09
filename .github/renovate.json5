@@ -49,8 +49,8 @@
       "groupName": "weaver"
     },
     {
-      // The core registry's schema_url and registry_path name the same release, in the registry's
-      // manifest and the fixture's alike, so they move in one pull request. Weaver doesn't fail
+      // The core registry's schema_url and registry_path name the same release, so they move in
+      // one pull request. Weaver doesn't fail
       // when the two disagree; `make validate-dependencies` does.
       // Once this registry depends on one that itself depends on the core registry, the core
       // registry's version must match that dependency's (AGENTS.md, "Dependencies").

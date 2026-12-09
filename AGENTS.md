@@ -27,8 +27,6 @@ starter set of attributes and will expand over time.
 model/
   manifest.yaml        # registry identity + version (schema_url), dependencies (the core registry)
   emb/registry.yaml    # emb.* attribute definitions + the attribute_group that bundles them
-templates/registry/markdown/   # doc-generation templates (this repo emits docs, not code)
-templates_test/        # fixture registry + golden output for the template regression test
 policies/              # local weaver policy (public attribute groups)
 policies_test/         # OPA unit tests for policies/
 validations_test/      # invalid registries validation must fail on: <make target>/<case>/
@@ -48,8 +46,8 @@ scripts/               # install-weaver.sh, behind `make install-weaver` (CI use
   two must change together — weaver never fails when they disagree (at most it warns), so
   `make validate-dependencies` (run by `make validate-registry`) fails unless each `schema_url`
   matches the manifest of the registry its `registry_path` fetches.
-- **The core registry** is pinned to a release tag in `model/manifest.yaml`. Renovate bumps it
-  there and in the template fixture's manifest in one pull request.
+- **The core registry** is pinned to a release tag in `model/manifest.yaml`. Renovate bumps its
+  `schema_url` and `registry_path` there in one pull request.
 - Weaver resolves **one** version per registry for the whole dependency graph (the highest), and
   warns only when it drops a version the root requested. `make validate-dependencies` fails
   whenever the graph requests a registry at more than one version, so when a dependency that itself
@@ -121,18 +119,17 @@ The tests also need `jq`.
   (`make validate-dependencies`), then the schema, then the shared + local policies, including
   the shared pack's backwards-compatibility policies against the latest release tag (`BASELINE`
   overrides it; empty skips it). Must pass.
-- **`make generate-all`** — regenerates `docs/`. Docs are committed, and CI fails when the
-  committed docs don't match what this generates, so regenerate and commit them together.
-  **Never hand-edit `docs/`.**
-- **`make test`** — `make test-templates` (renders the fixture under `templates_test/` and diffs it
-  against `templates_test/golden/`), `make test-policies` (OPA unit tests, which must cover every
-  line of rego) and `make test-validations` (runs each validating make target against the invalid
-  registries under `validations_test/<make target>/` and confirms it fails on each with the
-  expected error). After an intended template change, refresh the golden files with
-  `make update-golden` and review the diff.
+- **`make generate-all`** — regenerates `docs/` with the shared markdown templates of
+  opentelemetry-weaver-packages (`templates/docs/markdown`), fetched at the commit `versions.env`
+  pins for the shared policy pack. Docs are committed, and CI fails when the committed docs don't
+  match what this generates, so regenerate and commit them together, including after a policy
+  pack bump. **Never hand-edit `docs/`**, and don't copy the shared templates into the repo.
+- **`make test`** — `make test-policies` (OPA unit tests, which must cover every line of rego) and
+  `make test-validations` (runs each validating make target against the invalid registries under
+  `validations_test/<make target>/` and confirms it fails on each with the expected error).
 - **Adding a validation?** Add a case under `validations_test/<make target>/<case>/`: a registry
   that is invalid in the way the validation catches, plus an `expected-error.txt` holding text its
-  error must contain. `test-validations` runs the target with the case as `MODEL`, `FIXTURE` and
+  error must contain. `test-validations` runs the target with the case as `MODEL` and
   `REGISTRIES`. A case that needs a baseline names a registry under `validations_test/registries/`
   in its `baseline.txt`.
 
@@ -161,7 +158,6 @@ Use these consistently in docs, comments and commit messages:
 - **validate**: what `validate-*` targets do (fail on an invalid registry or stale docs).
   **test**: what `test-*` targets do. **check**: only `weaver registry check`.
 - **invalid registry** / **case**: a registry under `validations_test/` a validation must fail on.
-  **fixture** / **golden files**: the templates' test input and expected output.
 - **baseline**: the release `validate-registry` compares the registry with.
 - **shared policy pack** (the pinned `opentelemetry-weaver-packages` policies) vs **local policy**
   (under `policies/`).
