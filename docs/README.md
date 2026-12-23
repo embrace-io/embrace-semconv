@@ -15,4 +15,5 @@ in a namespace are also available on the namespace page.
 
 Currently, the following namespaces exist:
 
+- [Conversion](https://github.com/embrace-io/embrace-semconv/blob/main/docs/conversion/README.md)
 - [Emb](https://github.com/embrace-io/embrace-semconv/blob/main/docs/emb/README.md)

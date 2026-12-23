@@ -28,7 +28,7 @@ pinned in `versions.env` with the shared policy pack.
 ```
 model/                    semantic convention definitions (the source of truth)
   manifest.yaml           registry identity and version (schema_url) and pinned dependencies
-  emb/registry.yaml       emb.* attribute definitions and the attribute group that exports them
+  emb/registry.yaml       emb.* attribute definitions, the attribute groups that export them, and events
 policies/                 local rego policies run by `make validate-registry`
 policies_test/            OPA unit tests for those policies
 validations_test/         invalid registries that validation must fail on (`make test-validations`)
@@ -99,9 +99,11 @@ Before you start:
 - Pick a weaver version to use.
   - 0.26.1 is the minimum required.
 - Ensure the version you are using contains the conventions you want to use.
-  - This registry exports its attributes through one public attribute
-    group, `registry.embrace.emb`, defined in [`model/emb/registry.yaml`](model/emb/registry.yaml).
-  - The attributes themselves are listed in [`docs/`](docs/README.md).
+  - This registry exports its attributes through two public attribute groups,
+    `registry.embrace.emb` (the session IDs) and `registry.embrace.emb.conversion` (conversions),
+    defined in [`model/emb/registry.yaml`](model/emb/registry.yaml).
+  - It also defines the `conversion` event.
+  - The attributes and events themselves are listed in [`docs/`](docs/README.md).
 
 There are two ways to consume it:
 
@@ -241,8 +243,8 @@ federated registry and declare this one as a dependency.
 
    - `<your-group-id>`: your attribute group's ID. Weaver only needs it to be unique. The core
      registry and the mainframe registry name the groups that hold their attributes
-     `registry.<namespace>` (e.g. `registry.session`), and this registry follows that for the group
-     it exports (`registry.embrace.emb`); there's no settled convention yet for `definition/2`
+     `registry.<namespace>` (e.g. `registry.session`), and this registry follows that for the groups
+     it exports (e.g. `registry.embrace.emb`); there's no settled convention yet for `definition/2`
      groups beyond that, so any unique ID works. Group IDs are part of your registry's public
      surface.
    - `visibility: public`: required for the group to reach your templates. Weaver drops `internal`
@@ -268,8 +270,8 @@ federated registry and declare this one as a dependency.
          - ref: session.id            # from the core registry
    ```
 
-   Or import this registry's whole group. `registry.embrace.emb` is the group this registry
-   exports, so it stays as is:
+   Or import a whole group. `registry.embrace.emb` is one of the groups this registry exports, so
+   it stays as is:
 
    ```yaml
    # model/web/imports.yaml
@@ -354,7 +356,7 @@ With the `ref` example above, that generates `WebsessionAttributes.kt` containin
 `.registry.attribute_groups`: weaver adds its attributes to `.registry.attributes` instead, each
 with the `provenance.source` of the registry it came from, so a template covers them by iterating
 `.registry.attributes`. Pointed directly at this registry, the same templates generate
-`EmbAttributes.kt`.
+`EmbAttributes.kt` and `ConversionAttributes.kt`.
 
 Every definition carries `provenance.source`: the `schema_url` of the registry it came from,
 empty for your own. Filter on it to split what you define from what you depend on. This repo's
