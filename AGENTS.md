@@ -26,7 +26,7 @@ starter set of attributes and will expand over time.
 ```
 model/
   manifest.yaml        # registry identity + version (schema_url), dependencies (the core registry)
-  emb/registry.yaml    # emb.* attribute definitions + the attribute_groups that bundle them
+  emb/registry.yaml    # emb.* attribute definitions + the attribute_groups that bundle them, and events
 policies/              # local weaver policy (public attribute groups)
 policies_test/         # OPA unit tests for policies/
 validations_test/      # invalid registries validation must fail on: <make target>/<case>/
@@ -108,8 +108,9 @@ the full consuming guide.
 4. Run the make targets under [Before committing](#before-committing) and commit the regenerated
    `docs/` in the same change.
 
-Events are not currently modeled (Embrace doesn't use OTel events internally yet). If needed, add
-them as `events:` blocks that `ref` attributes, the same way groups do.
+Events go under `events:` in the same file and `ref` attributes the same way groups do. An event's
+`name` is part of the on-the-wire contract too, and the shared policy pack accepts only lowercase
+alphanumerics, `_` and `.` in it. An attribute that an event `ref`s still needs a public group.
 
 ## Before committing
 

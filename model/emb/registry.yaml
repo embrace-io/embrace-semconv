@@ -18,6 +18,16 @@ attribute_groups:
     attributes:
       - ref: emb.conversion.type
 
+events:
+  - name: conversion
+    stability: stable
+    requirement_level: recommended
+    brief: >
+      A user did something the application counts as converting, such as completing a checkout.
+    attributes:
+      - ref: emb.conversion.type
+        requirement_level: required
+
 attributes:
   - key: emb.user_session_id
     type: string

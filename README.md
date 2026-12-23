@@ -28,7 +28,7 @@ pinned in `versions.env` with the shared policy pack.
 ```
 model/                    semantic convention definitions (the source of truth)
   manifest.yaml           registry identity and version (schema_url) and pinned dependencies
-  emb/registry.yaml       emb.* attribute definitions and the attribute group that exports them
+  emb/registry.yaml       emb.* attribute definitions, the attribute groups that export them, and events
 policies/                 local rego policies run by `make validate-registry`
 policies_test/            OPA unit tests for those policies
 validations_test/         invalid registries that validation must fail on (`make test-validations`)
@@ -102,7 +102,8 @@ Before you start:
   - This registry exports its attributes through two public attribute groups,
     `registry.embrace.emb` (the session IDs) and `registry.embrace.emb.conversion` (conversions),
     defined in [`model/emb/registry.yaml`](model/emb/registry.yaml).
-  - The attributes themselves are listed in [`docs/`](docs/README.md).
+  - It also defines the `conversion` event.
+  - The attributes and events themselves are listed in [`docs/`](docs/README.md).
 
 There are two ways to consume it:
 
