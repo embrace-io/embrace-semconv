@@ -11,5 +11,6 @@ Attributes defined in the `emb` namespace. Application developers are encouraged
 
 | Key | Stability | Value Type | Description | Example Values |
 | --- | --- | --- | --- | --- |
+| <a id="emb-conversion-type">`emb.conversion.type`</a> | ![Stable](https://img.shields.io/badge/-stable-lightgreen) | string | The application's name for the kind of conversion recorded. Two conversions are of the same type only if their values are equal. | `checkout`; `signup` |
 | <a id="emb-session-part-id">`emb.session_part_id`</a> | ![Stable](https://img.shields.io/badge/-stable-lightgreen) | string | UUID identifying the session part that the telemetry was recorded in. A user session is composed of one or more consecutive session parts. | `3a1c2b4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d` |
 | <a id="emb-user-session-id">`emb.user_session_id`</a> | ![Stable](https://img.shields.io/badge/-stable-lightgreen) | string | UUID identifying the user session that the telemetry was recorded in. | `3a1c2b4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d` |

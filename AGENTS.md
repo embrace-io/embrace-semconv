@@ -26,7 +26,7 @@ starter set of attributes and will expand over time.
 ```
 model/
   manifest.yaml        # registry identity + version (schema_url), dependencies (the core registry)
-  emb/registry.yaml    # emb.* attribute definitions + the attribute_group that bundles them
+  emb/registry.yaml    # emb.* attribute definitions + the attribute_groups that bundle them
 policies/              # local weaver policy (public attribute groups)
 policies_test/         # OPA unit tests for policies/
 validations_test/      # invalid registries validation must fail on: <make target>/<case>/
@@ -100,7 +100,9 @@ the full consuming guide.
 1. Add a `key`-ed definition under `attributes:` in `model/emb/registry.yaml` (give it
    `type`/`brief`/`examples`/`stability`). Use `stability: stable`: this registry only holds
    conventions the Embrace backend already consumes, so they are stable from the start.
-2. `ref` it from an `attribute_group` (e.g. `registry.embrace.emb`) — otherwise it generates nothing.
+2. `ref` it from a public `attribute_group` — otherwise it generates nothing. A released stable
+   group can't gain attributes unless they are `opt_in` (`make validate-registry` fails), so add a
+   group for a new domain, as `registry.embrace.emb.conversion` does.
 3. `key`s and group `id`s are the **on-the-wire contract** with the Embrace backend. Renaming them is
    a breaking change and requires backend agreement; renaming a `.yaml` *file* is free.
 4. Run the make targets under [Before committing](#before-committing) and commit the regenerated
